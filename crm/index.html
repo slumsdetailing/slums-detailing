@@ -265,20 +265,71 @@ const NEXT_STATUS = { lead:"quoted", quoted:"scheduled", scheduled:"inprogress",
 const REDETAIL_DAYS = 90;
 
 /* ---------- store ---------- */
+/* White-label previews: link prospects to  crm.html?brand=Their%20Name&phone=(555)%20123-4567&demo=1
+   brand/phone personalize the app on first load; demo=1 seeds sample data so it looks alive.
+   Each visitor's data lives in their own browser, so every preview is private to them. */
 const KEY = "slums_crm_v1";
+const QP = new URLSearchParams(location.search);
 let DB = load();
 function load(){
   let d = null;
   try{ const raw = localStorage.getItem(KEY); if(raw) d = JSON.parse(raw); }
   catch(e){ console.warn("load failed", e); }
-  if(!d || !d.customers || !d.jobs)
+  const fresh = !d || !d.customers || !d.jobs;
+  if(fresh)
     d = { customers:[], jobs:[], settings:{ name:"Slums Detailing", phone:"", logo:"" } };
   if(!d.pricebook) d.pricebook = {
     packages: JSON.parse(JSON.stringify(DEFAULT_PACKAGES)),
     addons:   JSON.parse(JSON.stringify(DEFAULT_ADDONS)),
   };
   if(!d.settings.logo) d.settings.logo = "";
+  if(fresh && QP.get("brand")) d.settings.name = QP.get("brand").slice(0,40);
+  if(fresh && QP.get("phone")) d.settings.phone = QP.get("phone").slice(0,25);
+  if(fresh && QP.get("demo")==="1") seedDemo(d);
   return d;
+}
+function seedDemo(d){
+  const t = todayISO();
+  const custs = [
+    ["Mike Reynolds","(304) 555-0142","Martinsburg","2022 F-150, Black","truck","monthly"],
+    ["Sarah Kolb","(304) 555-0177","Hedgesville","2021 Tesla Model Y","suv",""],
+    ["Dre Watkins","(681) 555-0133","Inwood","2019 Charger, Red","sedan",""],
+    ["Jess Palmer","(304) 555-0165","Charles Town","2023 4Runner","suv","biweekly"],
+    ["Tony Marino","(540) 555-0189","Winchester","2020 Silverado 2500","truck",""],
+    ["Kayla Brooks","(301) 555-0121","Hagerstown","2024 Civic, White","sedan",""],
+  ];
+  d.customers = custs.map(([name,phone,city,veh,type,plan]) => ({
+    id:uid()+Math.random().toString(36).slice(2,4), createdAt:addDaysISO(t,-160),
+    name, phone, city, email:"", address:"", plan, notes:"", vehicles:[{label:veh,type}],
+  }));
+  const C = d.customers;
+  const mk = (ci,pkg,veh,addons,off,status,time,price) => ({
+    id:uid()+Math.random().toString(36).slice(2,4), createdAt:Date.now()-Math.abs(off)*86400000,
+    customerId:C[ci].id, packageId:pkg, vehicleType:C[ci].vehicles[0].type,
+    vehicleLabel:C[ci].vehicles[0].label, addons, date:addDaysISO(t,off), time,
+    status, price, priceTouched:true, notes:"",
+  });
+  d.jobs = [
+    /* history (paid) spread across past months so reports look real */
+    mk(0,"full-lux",0,["engine"],-142,"paid","",789),
+    mk(1,"cc3-pc",0,[],-118,"paid","",1379),
+    mk(2,"int-deep",0,["ozone"],-96,"paid","",384),
+    mk(3,"full-express",0,[],-74,"paid","",286),
+    mk(4,"buff-seal",0,["headlight"],-58,"paid","",543),
+    mk(0,"maint-visit",0,[],-33,"paid","",149),
+    mk(5,"int-express",0,["pet-hair"],-21,"paid","",204),
+    mk(3,"maint-visit",0,[],-12,"paid","",199),
+    mk(1,"clay-seal",0,[],-1,"paid","",173),
+    /* done, awaiting payment */
+    mk(4,"full-express",0,["mud"],-2,"completed","",384),
+    /* this week */
+    mk(0,"maint-visit",0,[],0,"scheduled","09:00",149),
+    mk(2,"buff-seal",0,[],1,"scheduled","10:30",349),
+    mk(5,"full-lux",0,["leather"],3,"scheduled","09:00",584),
+    /* pipeline */
+    mk(1,"cc5",0,[],-1,"quoted","",2184),
+    mk(4,"int-deep",0,["ozone"],-3,"lead","",474),
+  ];
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
