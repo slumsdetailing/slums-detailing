@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Slums CRM · Admin</title>
+<meta name="robots" content="noindex,nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-900:#06070A; --ink-800:#0A0B0E; --ink-700:#0F1117; --ink-600:#141821;
+    --ink-500:#1B202C; --ink-400:#262C3B; --ink-300:#3A4256;
+    --ice-300:#BCE0FF; --ice-500:#7FBEFF; --ice-700:#3D86CC;
+    --pink-500:#FF4F8B; --pink-400:#FF6699;
+    --bone:#F4F5F7; --mut:#8A92A3;
+    --ok:#4ADE80; --warn:#FBBF24; --bad:#FF8080;
+    --line:rgba(255,255,255,.08);
+    --sidebar:224px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--ink-900); color:var(--bone);
+    font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+
+  .mono{ font-family:"JetBrains Mono",monospace; }
+  .display{ font-family:"Bebas Neue",Impact,sans-serif; letter-spacing:.03em; }
+  .eyebrow{ font-family:"JetBrains Mono",monospace; font-size:10.5px; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--mut); }
+
+  /* ===== SHELL: sidebar (desktop) / bottom bar (mobile) ===== */
+  .shell{ display:flex; min-height:100vh; }
+  aside.side{
+    display:none; position:fixed; top:0; bottom:0; left:0; width:var(--sidebar); z-index:40;
+    background:var(--ink-800); border-right:1px solid var(--line);
+    padding:20px 12px; flex-direction:column; gap:2px;
+  }
+  aside.side .brand{ padding:4px 10px 18px; }
+  aside.side .brand img{ max-width:100%; max-height:44px; display:block; }
+  aside.side .brand .nm{ font-size:24px; line-height:1; }
+  aside.side .brand .nm em{ color:var(--ice-500); font-style:normal; }
+  aside.side button.nav-it{
+    display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+    background:none; border:none; color:var(--mut); cursor:pointer;
+    padding:10px 12px; border-radius:8px; font-size:13.5px; font-weight:500;
+    transition:background .15s,color .15s;
+  }
+  aside.side button.nav-it svg{ width:17px; height:17px; flex:none; }
+  aside.side button.nav-it:hover{ color:var(--bone); background:rgba(255,255,255,.04); }
+  aside.side button.nav-it.on{ color:var(--ice-300); background:rgba(127,190,255,.09); }
+  aside.side .sep{ height:1px; background:var(--line); margin:10px 8px; }
+  aside.side .foot{ margin-top:auto; padding:10px; color:var(--mut); font-size:11px; }
+  body{ padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
+
+  .content{ flex:1; min-width:0; }
+  header.top{
+    position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
+    padding:13px 18px; background:rgba(6,7,10,.93); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  header.top .ttl{ font-size:22px; line-height:1; }
+  header.top .spacer{ flex:1; }
+  @media(min-width:1024px){ header.top .m-only{ display:none; } }
+
+  nav.bottom{
+    position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex;
+    background:rgba(10,11,14,.97); backdrop-filter:blur(10px); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.bottom button{
+    flex:1; background:none; border:none; color:var(--mut); cursor:pointer; padding:9px 2px 11px;
+    font-family:"JetBrains Mono",monospace; font-size:9px; letter-spacing:.06em; text-transform:uppercase;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  nav.bottom button svg{ width:20px; height:20px; }
+  nav.bottom button.on{ color:var(--ice-300); }
+  @media(min-width:1024px){
+    aside.side{ display:flex; }
+    .content{ margin-left:var(--sidebar); }
+    nav.bottom{ display:none; }
+    body{ padding-bottom:0; }
+  }
+
+  main{ max-width:1120px; margin:0 auto; padding:20px 18px 46px; }
+  h2.page{ font-size:34px; margin:4px 0 2px; }
+  h2.page span{ color:var(--ice-500); }
+  .page-sub{ color:var(--mut); font-size:13px; margin:0 0 18px; }
+
+  /* ===== components ===== */
+  .grid-stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:20px; }
+  @media(min-width:760px){ .grid-stats{ grid-template-columns:repeat(4,1fr); } }
+  .stat{ background:var(--ink-700); border:1px solid var(--line); border-radius:10px; padding:15px 15px 13px; }
+  .stat .v{ font-family:"Bebas Neue",Impact,sans-serif; font-size:32px; line-height:1; margin-top:7px; }
+  .stat .v.ice{ color:var(--ice-500); } .stat .v.pink{ color:var(--pink-500); } .stat .v.ok{ color:var(--ok); }
+
+  .card{ background:var(--ink-700); border:1px solid var(--line); border-radius:12px; padding:17px; margin-bottom:14px; }
+  .card h3{ margin:0 0 4px; font-size:15.5px; }
+  .row-line{ display:flex; align-items:center; gap:11px; padding:11px 2px; border-bottom:1px solid var(--line); }
+  .row-line:last-child{ border-bottom:none; }
+  .row-line .grow{ flex:1; min-width:0; }
+  .row-line .t{ font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row-line .d{ color:var(--mut); font-size:12px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row-line .money{ font-family:"JetBrains Mono",monospace; font-size:13.5px; color:var(--ice-300); white-space:nowrap; }
+
+  .pill{ display:inline-block; font-family:"JetBrains Mono",monospace; font-size:9px; letter-spacing:.1em;
+    text-transform:uppercase; padding:4px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); white-space:nowrap; }
+  .pill.lead{ color:#C4B5FD; border-color:rgba(196,181,253,.35); }
+  .pill.quoted{ color:var(--warn); border-color:rgba(251,191,36,.35); }
+  .pill.scheduled{ color:var(--ice-300); border-color:rgba(127,190,255,.4); }
+  .pill.inprogress{ color:var(--pink-400); border-color:rgba(255,102,153,.4); }
+  .pill.completed{ color:var(--ok); border-color:rgba(74,222,128,.35); }
+  .pill.paid{ color:var(--ink-900); background:var(--ok); border-color:var(--ok); }
+
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;
+    border-radius:6px; font-size:13px; font-weight:600; padding:10px 16px; border:none;
+    font-family:Inter,sans-serif; transition:transform .15s,background .2s,border-color .2s; }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--pink-500); color:var(--ink-800); box-shadow:0 10px 30px -10px rgba(255,79,139,.5); }
+  .btn-primary:hover{ background:var(--pink-400); }
+  .btn-ghost{ background:none; border:1px solid rgba(255,255,255,.16); color:var(--bone); }
+  .btn-ghost:hover{ border-color:rgba(127,190,255,.55); background:rgba(127,190,255,.06); }
+  .btn-sm{ padding:6px 11px; font-size:12px; border-radius:5px; }
+  .btn-danger{ background:none; border:1px solid rgba(255,80,80,.4); color:var(--bad); }
+
+  .field{ width:100%; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.12); color:var(--bone);
+    padding:11px 13px; border-radius:5px; outline:none; font-size:14px; font-family:Inter,sans-serif;
+    transition:border-color .15s; }
+  .field:focus{ border-color:rgba(127,190,255,.6); }
+  .field::placeholder{ color:#5B6070; }
+  select.field, select.field option{ background-color:var(--ink-700); color:var(--bone); }
+  textarea.field{ resize:vertical; min-height:66px; }
+  label.lab{ display:block; margin:13px 0 6px; font-family:"JetBrains Mono",monospace; font-size:10px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--mut); }
+  .form-grid{ display:grid; grid-template-columns:1fr; gap:0 14px; }
+  @media(min-width:640px){ .form-grid{ grid-template-columns:1fr 1fr; } }
+
+  .modal-wrap{ position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(0,0,0,.66); backdrop-filter:blur(3px); }
+  @media(min-width:640px){ .modal-wrap{ align-items:center; padding:30px; } }
+  .modal{ background:var(--ink-600); border:1px solid rgba(255,255,255,.12); width:100%; max-width:640px;
+    max-height:92vh; overflow-y:auto; border-radius:14px 14px 0 0; padding:20px 20px 30px; }
+  @media(min-width:640px){ .modal{ border-radius:14px; } }
+  .modal h3.mt{ font-size:25px; margin:0; }
+  .modal .x{ float:right; background:none; border:none; color:var(--mut); font-size:22px; cursor:pointer; padding:2px 8px; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; }
+  .chip-opt{ cursor:pointer; user-select:none; border:1px solid rgba(255,255,255,.14); color:var(--mut);
+    border-radius:999px; padding:7px 12px; font-size:12.5px; transition:all .15s; }
+  .chip-opt.on{ border-color:var(--ice-500); color:var(--ice-300); background:rgba(127,190,255,.08); }
+
+  .quote-total{ display:flex; align-items:baseline; justify-content:space-between; margin-top:16px;
+    border-top:1px dashed rgba(255,255,255,.15); padding-top:13px; }
+  .quote-total .amt{ font-family:"Bebas Neue",Impact,sans-serif; font-size:38px; color:var(--ice-500); }
+
+  .searchbar{ display:flex; gap:10px; margin-bottom:14px; }
+  .filters{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .empty{ text-align:center; color:var(--mut); padding:40px 20px; border:1px dashed rgba(255,255,255,.12);
+    border-radius:12px; font-size:14px; }
+
+  /* ===== calendar ===== */
+  .cal-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .cal-head .rng{ font-size:22px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  @media(max-width:759px){ .cal-grid{ grid-template-columns:1fr; } }
+  .cal-day{ background:var(--ink-700); border:1px solid var(--line); border-radius:10px;
+    min-height:120px; padding:9px; cursor:pointer; transition:border-color .15s; }
+  .cal-day:hover{ border-color:rgba(127,190,255,.35); }
+  .cal-day.today{ border-color:var(--ice-500); }
+  .cal-day .dh{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .cal-day .dow{ font-family:"JetBrains Mono",monospace; font-size:9.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--mut); }
+  .cal-day .dn{ font-family:"Bebas Neue",Impact,sans-serif; font-size:20px; }
+  .cal-day.today .dn{ color:var(--ice-500); }
+  .cal-ev{ background:var(--ink-500); border-left:3px solid var(--ice-500); border-radius:4px;
+    padding:5px 7px; font-size:11.5px; margin-bottom:5px; cursor:pointer; overflow:hidden;
+    white-space:nowrap; text-overflow:ellipsis; }
+  .cal-ev:hover{ background:var(--ink-400); }
+  .cal-ev.lead,.cal-ev.quoted{ border-left-color:var(--warn); }
+  .cal-ev.inprogress{ border-left-color:var(--pink-500); }
+  .cal-ev.completed,.cal-ev.paid{ border-left-color:var(--ok); }
+
+  .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(82px + env(safe-area-inset-bottom));
+    z-index:60; background:var(--ink-500); border:1px solid rgba(127,190,255,.4); color:var(--ice-300);
+    padding:10px 19px; border-radius:999px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .25s; }
+  @media(min-width:1024px){ .toast{ bottom:28px; } }
+  .toast.show{ opacity:1; }
+
+  a.tel{ color:var(--ice-300); text-decoration:none; }
+  .due{ color:var(--warn); } .overdue{ color:var(--bad); }
+  :focus-visible{ outline:2px solid var(--ice-500); outline-offset:2px; }
+  ::-webkit-scrollbar{ width:10px; } ::-webkit-scrollbar-track{ background:var(--ink-900); }
+  ::-webkit-scrollbar-thumb{ background:var(--ink-500); border-radius:8px; }
+  table.rep{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.rep th{ text-align:left; font-family:"JetBrains Mono",monospace; font-size:10px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--mut); padding:8px 6px; border-bottom:1px solid var(--line); }
+  table.rep td{ padding:9px 6px; border-bottom:1px solid var(--line); }
+  table.rep tr:last-child td{ border-bottom:none; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="side" id="sidebar"></aside>
+  <div class="content">
+    <header class="top">
+      <div class="display ttl m-only" id="topTitle">SLUMS <em style="color:var(--ice-500);font-style:normal">CRM</em></div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" onclick="openQuoteModal()">Quick quote</button>
+      <button class="btn btn-primary btn-sm" onclick="openJobModal()">+ Booking</button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+
+<nav class="bottom" id="tabsBottom"></nav>
+<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   SLUMS CRM · field-service admin (fieldd-style architecture, original build)
+   Single file · localStorage · no server. Settings → Export for backups.
+   ===================================================================== */
+
+/* ---------- default price book (seeded from the website; editable in Services) ---------- */
+const DEFAULT_PACKAGES = [
+  { id:"clay-seal",   name:"Express Clay & Seal",                 base:150,  cat:"Exterior" },
+  { id:"buff-seal",   name:"Executive Buff N Seal",               base:349,  cat:"Exterior" },
+  { id:"int-express", name:"Express Interior Detail",             base:159,  cat:"Interior" },
+  { id:"int-deep",    name:"Executive Deep Cleaning",             base:299,  cat:"Interior" },
+  { id:"full-express",name:"Express Full Detail",                 base:249,  cat:"Full" },
+  { id:"full-lux",    name:"Luxury Full Detail",                  base:549,  cat:"Full" },
+  { id:"cc3",         name:"3yr Ceramic (no correction)",         base:799,  cat:"Ceramic" },
+  { id:"cc3-pc",      name:"3yr Ceramic + 1-step correction",     base:1199, cat:"Ceramic" },
+  { id:"cc5",         name:"5yr Ceramic + multi-stage correction",base:1899, cat:"Ceramic" },
+  { id:"biohazard",   name:"Bio-Hazard Cleaning (quoted)",        base:0,    cat:"Special" },
+  { id:"maint-visit", name:"Maintenance Plan Visit",              base:0,    cat:"Plan" },
+];
+const DEFAULT_ADDONS = [
+  { id:"pet-hair",  name:"Pet hair removal",      price:45 },
+  { id:"mud",       name:"Mud / heavy soil",      price:60 },
+  { id:"ozone",     name:"Ozone odor removal",    price:85 },
+  { id:"headlight", name:"Headlight restoration", price:89 },
+  { id:"engine",    name:"Engine bay detail",     price:75 },
+  { id:"leather",   name:"Leather conditioner",   price:35 },
+];
+const VEHICLES = [
+  { id:"sedan",      name:"Sedan / Sports Car", mult:1.00 },
+  { id:"suv",        name:"SUV / Crossover",    mult:1.15 },
+  { id:"truck",      name:"Truck",              mult:1.30 },
+  { id:"motorcycle", name:"Motorcycle",         mult:0.70 },
+];
+const PLANS = [
+  { id:"",         name:"No plan",               days:0 },
+  { id:"monthly",  name:"Monthly plan ($149)",   days:28 },
+  { id:"biweekly", name:"Bi-weekly plan ($199)", days:14 },
+  { id:"weekly",   name:"Weekly plan ($299)",    days:7 },
+];
+const STATUSES = ["lead","quoted","scheduled","inprogress","completed","paid"];
+const STATUS_LABEL = { lead:"Lead", quoted:"Quoted", scheduled:"Scheduled",
+  inprogress:"In progress", completed:"Completed", paid:"Paid" };
+const NEXT_STATUS = { lead:"quoted", quoted:"scheduled", scheduled:"inprogress",
+  inprogress:"completed", completed:"paid" };
+const REDETAIL_DAYS = 90;
+
+/* ---------- store ---------- */
+const KEY = "slums_crm_v1";
+let DB = load();
+function load(){
+  let d = null;
+  try{ const raw = localStorage.getItem(KEY); if(raw) d = JSON.parse(raw); }
+  catch(e){ console.warn("load failed", e); }
+  if(!d || !d.customers || !d.jobs)
+    d = { customers:[], jobs:[], settings:{ name:"Slums Detailing", phone:"", logo:"" } };
+  if(!d.pricebook) d.pricebook = {
+    packages: JSON.parse(JSON.stringify(DEFAULT_PACKAGES)),
+    addons:   JSON.parse(JSON.stringify(DEFAULT_ADDONS)),
+  };
+  if(!d.settings.logo) d.settings.logo = "";
+  return d;
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function PKGS(){ return DB.pricebook.packages; }
+function ADDS(){ return DB.pricebook.addons; }
+
+/* ---------- utils ---------- */
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function money(n){ return "$" + Math.round(+n||0).toLocaleString("en-US"); }
+function fmtDate(iso){
+  if(!iso) return "no date";
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("en-US",{ month:"short", day:"numeric", year:
+    d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function addDaysISO(iso, n){ return new Date(new Date(iso+"T12:00:00").getTime()+n*86400000).toISOString().slice(0,10); }
+function daysBetween(a,b){ return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000); }
+function custById(id){ return DB.customers.find(c => c.id === id); }
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._h); toast._h = setTimeout(()=> t.classList.remove("show"), 2200);
+}
+function calcQuote(pkgId, vehId, addonIds){
+  const pkg = PKGS().find(p => p.id === pkgId);
+  const veh = VEHICLES.find(v => v.id === vehId) || VEHICLES[0];
+  if(!pkg) return 0;
+  const addons = (addonIds||[]).reduce((s,id) => s + (+ADDS().find(a=>a.id===id)?.price || 0), 0);
+  return Math.round(pkg.base * veh.mult) + addons;
+}
+
+/* ---------- follow-up engine ---------- */
+function followups(){
+  const out = []; const today = todayISO();
+  for(const c of DB.customers){
+    const done = DB.jobs.filter(j => j.customerId===c.id && (j.status==="completed"||j.status==="paid") && j.date)
+                        .sort((a,b) => b.date.localeCompare(a.date));
+    const last = done[0];
+    if(c.plan){
+      const plan = PLANS.find(p => p.id === c.plan);
+      if(plan && plan.days){
+        const from = last ? last.date : (c.createdAt || today);
+        const due = addDaysISO(from, plan.days);
+        const upcoming = DB.jobs.some(j => j.customerId===c.id && j.status==="scheduled" && j.date >= today);
+        if(!upcoming && due <= today)
+          out.push({ type:"plan", cust:c, days:daysBetween(due,today),
+            why:`${plan.name.replace(/ \(.*/,"")} visit due` });
+      }
+    } else if(last && daysBetween(last.date, today) >= REDETAIL_DAYS){
+      if(c.snoozedUntil && c.snoozedUntil > today) continue;
+      const upcoming = DB.jobs.some(j => j.customerId===c.id && ["scheduled","quoted","lead"].includes(j.status) && (!j.date || j.date >= today));
+      if(!upcoming)
+        out.push({ type:"redetail", cust:c, days:daysBetween(last.date,today),
+          why:`Last detail ${daysBetween(last.date,today)} days ago` });
+    }
+  }
+  return out.sort((a,b) => b.days - a.days);
+}
+
+/* ---------- shell / router ---------- */
+const NAV = [
+  { id:"dash",      label:"Dashboard", icon:"M3 12l9-8 9 8M5 10v9h5v-5h4v5h5v-9" },
+  { id:"calendar",  label:"Calendar",  icon:"M7 3v3M17 3v3M4 7h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" },
+  { id:"bookings",  label:"Bookings",  icon:"M9 6V4h6v2M4 7h16v13H4zM4 12h16" },
+  { id:"customers", label:"Customers", icon:"M16 14a4 4 0 10-8 0M12 10a3 3 0 100-6 3 3 0 000 6zM4 20c0-3 3.6-5 8-5s8 2 8 5" },
+  { id:"quotes",    label:"Quotes",    icon:"M8 7h8M8 11h8M8 15h5M6 3h12a1 1 0 011 1v16l-3-2-3 2-3-2-3 2V4a1 1 0 011-1z" },
+  { id:"invoices",  label:"Invoices",  icon:"M12 3v18M8 7h7a3 3 0 010 6H9a3 3 0 000 6h8" },
+  { id:"services",  label:"Services",  icon:"M14.7 6.3a4 4 0 00-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 005.4-5.4l-2.4 2.4-2.3-2.3 2.4-2.4z" },
+  { id:"reports",   label:"Reports",   icon:"M4 20V10M10 20V4M16 20v-8M21 20H3" },
+  { id:"settings",  label:"Settings",  icon:"M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 12a7.4 7.4 0 01-.1 1.2l2 1.6-2 3.4-2.4-1a7 7 0 01-2 1.2L14.5 21h-5l-.4-2.6a7 7 0 01-2-1.2l-2.4 1-2-3.4 2-1.6a7.4 7.4 0 010-2.4l-2-1.6 2-3.4 2.4 1a7 7 0 012-1.2L9.5 3h5l.4 2.6a7 7 0 012 1.2l2.4-1 2 3.4-2 1.6c.07.4.1.8.1 1.2z" },
+];
+const MOBILE_NAV = ["dash","calendar","bookings","customers","more"];
+let page = "dash";
+function nav(p){ page = p; render(); window.scrollTo(0,0); }
+function icon(d){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; }
+
+function renderShell(){
+  const fu = followups().length;
+  const s = DB.settings;
+  document.getElementById("sidebar").innerHTML = `
+    <div class="brand">
+      ${s.logo ? `<img src="${s.logo}" alt="${esc(s.name)}">`
+               : `<div class="display nm">${esc(s.name.split(" ")[0]||"SLUMS").toUpperCase()} <em>CRM</em></div>`}
+    </div>
+    ${NAV.map(n => `<button class="nav-it ${page===n.id?'on':''}" onclick="nav('${n.id}')">
+        ${icon(n.icon)} ${n.label}${n.id==='dash'&&fu?` · ${fu} due`:""}</button>`).join("")}
+    <div class="sep"></div>
+    <button class="nav-it" onclick="openQuoteModal()">${icon("M12 5v14M5 12h14")} Quick quote</button>
+    <div class="foot mono">local data · export backups</div>`;
+  document.getElementById("tabsBottom").innerHTML = MOBILE_NAV.map(id => {
+    if(id==="more") return `<button onclick="openMore()" class="${!MOBILE_NAV.includes(page)?'on':''}">
+      ${icon("M5 12h.01M12 12h.01M19 12h.01")}More</button>`;
+    const n = NAV.find(x=>x.id===id);
+    return `<button class="${page===id?'on':''}" onclick="nav('${id}')">${icon(n.icon)}${n.label}</button>`;
+  }).join("");
+}
+function openMore(){
+  document.getElementById("modalRoot").innerHTML = `
+  <div class="modal-wrap" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:420px">
+      <button class="x" onclick="closeModal()">×</button>
+      <p class="eyebrow">// More</p>
+      ${NAV.filter(n=>!MOBILE_NAV.includes(n.id)).map(n =>
+        `<button class="nav-it" style="display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:none;color:var(--bone);cursor:pointer;padding:13px 8px;font-size:15px;border-bottom:1px solid var(--line)"
+          onclick="closeModal();nav('${n.id}')">${icon(n.icon)} ${n.label}</button>`).join("")}
+    </div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderShell();
+  const v = document.getElementById("view");
+  const views = { dash:viewDash, calendar:viewCalendar, bookings:viewBookings, customers:viewCustomers,
+    quotes:viewQuotes, invoices:viewInvoices, services:viewServices, reports:viewReports, settings:viewSettings };
+  v.innerHTML = (views[page]||viewDash)();
+  if(page==="reports") drawRevenueChart();
+}
+
+/* ===== DASHBOARD ===== */
+function viewDash(){
+  const now = new Date(); const mo = now.toISOString().slice(0,7);
+  const revenue = DB.jobs.filter(j => j.status==="paid" && (j.date||"").startsWith(mo))
+    .reduce((s,j)=>s+(+j.price||0),0);
+  const pipeline = DB.jobs.filter(j => ["lead","quoted"].includes(j.status));
+  const pipeVal = pipeline.reduce((s,j)=>s+(+j.price||0),0);
+  const unpaid = DB.jobs.filter(j => j.status==="completed");
+  const unpaidVal = unpaid.reduce((s,j)=>s+(+j.price||0),0);
+  const today = todayISO();
+  const todayJobs = DB.jobs.filter(j => ["scheduled","inprogress"].includes(j.status) && j.date === today);
+  const upcoming = DB.jobs.filter(j => j.status==="scheduled" && j.date && j.date > today)
+    .sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+  const fu = followups();
+  return `
+    <p class="eyebrow">// 01 — Command Center</p>
+    <h2 class="display page">The <span>numbers</span>.</h2>
+    <p class="page-sub">${now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</p>
+    <div class="grid-stats">
+      <div class="stat"><span class="eyebrow">Paid · this month</span><div class="v ok">${money(revenue)}</div></div>
+      <div class="stat"><span class="eyebrow">Waiting on payment</span><div class="v pink">${money(unpaidVal)}</div></div>
+      <div class="stat"><span class="eyebrow">Pipeline value</span><div class="v ice">${money(pipeVal)}</div></div>
+      <div class="stat"><span class="eyebrow">Follow-ups due</span><div class="v ${fu.length?'pink':''}">${fu.length}</div></div>
+    </div>
+    <div class="card"><p class="eyebrow">// Today</p><h3>On the schedule</h3>
+      ${todayJobs.length ? todayJobs.map(j=>jobRow(j,true)).join("")
+        : `<div class="empty">Nothing today.<br><br><button class="btn btn-primary btn-sm" onclick="openJobModal()">+ Book a job</button></div>`}</div>
+    ${upcoming.length?`<div class="card"><p class="eyebrow">// Next up</p><h3>Upcoming</h3>${upcoming.map(j=>jobRow(j)).join("")}</div>`:""}
+    ${unpaid.length?`<div class="card"><p class="eyebrow">// Collect</p><h3>Done, not paid</h3>${unpaid.map(j=>jobRow(j,true)).join("")}</div>`:""}
+    ${fu.length?`<div class="card"><p class="eyebrow">// Outreach</p><h3>Follow up</h3>
+      ${fu.slice(0,4).map(f=>followRow(f)).join("")}</div>`:""}`;
+}
+
+/* ===== CALENDAR (week view) ===== */
+let calStart = mondayOf(todayISO());
+function mondayOf(iso){
+  const d = new Date(iso+"T12:00:00");
+  return addDaysISO(iso, -( (d.getDay()+6)%7 ));
+}
+function viewCalendar(){
+  const days = [...Array(7)].map((_,i)=>addDaysISO(calStart,i));
+  const today = todayISO();
+  const first = new Date(days[0]+"T12:00:00"), last = new Date(days[6]+"T12:00:00");
+  const rng = first.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " – " +
+              last.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  return `
+    <p class="eyebrow">// 02 — Dispatch</p>
+    <h2 class="display page">Calen<span>dar</span>.</h2>
+    <p class="page-sub">Tap a day to book it · tap a job to open it</p>
+    <div class="cal-head">
+      <button class="btn btn-ghost btn-sm" onclick="calStart=addDaysISO(calStart,-7);render()">←</button>
+      <button class="btn btn-ghost btn-sm" onclick="calStart=mondayOf(todayISO());render()">Today</button>
+      <button class="btn btn-ghost btn-sm" onclick="calStart=addDaysISO(calStart,7);render()">→</button>
+      <div class="display rng">${rng}</div>
+    </div>
+    <div class="cal-grid">
+      ${days.map(d => {
+        const dt = new Date(d+"T12:00:00");
+        const evs = DB.jobs.filter(j=>j.date===d && j.status!=="lead")
+          .sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+        return `<div class="cal-day ${d===today?'today':''}" onclick="openJobModal(null,null,'${d}')">
+          <div class="dh"><span class="dow">${dt.toLocaleDateString("en-US",{weekday:"short"})}</span>
+            <span class="dn">${dt.getDate()}</span></div>
+          ${evs.map(j => { const c = custById(j.customerId);
+            return `<div class="cal-ev ${j.status}" onclick="event.stopPropagation();openJobModal('${j.id}')">
+              ${j.time?`<span class="mono">${esc(j.time)}</span> · `:""}${esc(c?c.name:"?")}</div>`; }).join("")}
+        </div>`; }).join("")}
+    </div>`;
+}
+
+/* ===== BOOKINGS ===== */
+let jobFilter = "all";
+function viewBookings(){
+  const list = DB.jobs.filter(j => jobFilter==="all" ? j.status!=="lead" && j.status!=="quoted" : j.status===jobFilter)
+    .sort((a,b) => (b.date||"9999").localeCompare(a.date||"9999") || (b.createdAt||0)-(a.createdAt||0));
+  return `
+    <p class="eyebrow">// 03 — Work Orders</p>
+    <h2 class="display page">Book<span>ings</span>.</h2>
+    <p class="page-sub">Leads & quotes live in the Quotes tab</p>
+    <div class="searchbar"><div style="flex:1"></div>
+      <button class="btn btn-primary" onclick="openJobModal()">+ New booking</button></div>
+    <div class="filters">
+      ${["all","scheduled","inprogress","completed","paid"].map(s =>
+        `<span class="chip-opt ${jobFilter===s?'on':''}" onclick="jobFilter='${s}';render()">${s==="all"?"All":STATUS_LABEL[s]}</span>`).join("")}
+    </div>
+    ${list.length ? `<div class="card">` + list.map(j=>jobRow(j,true)).join("") + `</div>`
+      : `<div class="empty">No bookings here yet.</div>`}`;
+}
+
+function jobRow(j, withActions){
+  const c = custById(j.customerId);
+  const pkg = PKGS().find(p=>p.id===j.packageId);
+  const nxt = NEXT_STATUS[j.status];
+  return `<div class="row-line">
+    <div class="grow" style="cursor:pointer" onclick="openJobModal('${j.id}')">
+      <div class="t">${esc(c?c.name:"?")} — ${esc(pkg?pkg.name:j.packageId)}</div>
+      <div class="d">${fmtDate(j.date)}${j.time?` · ${esc(j.time)}`:""}${j.vehicleLabel?` · ${esc(j.vehicleLabel)}`:""}${(j.addons||[]).length?` · +${j.addons.length} add-on${j.addons.length>1?"s":""}`:""}</div>
+    </div>
+    <span class="pill ${j.status}">${STATUS_LABEL[j.status]}</span>
+    <span class="money">${money(j.price)}</span>
+    ${withActions && nxt ? `<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();advanceJob('${j.id}')">→ ${STATUS_LABEL[nxt]}</button>`:""}
+  </div>`;
+}
+
+/* ===== CUSTOMERS ===== */
+let custSearch = "";
+function viewCustomers(){
+  const q = custSearch.trim().toLowerCase();
+  const list = DB.customers
+    .filter(c => !q || (c.name+" "+(c.phone||"")+" "+(c.city||"")).toLowerCase().includes(q))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  return `
+    <p class="eyebrow">// 04 — The Book</p>
+    <h2 class="display page">Custo<span>mers</span>.</h2>
+    <p class="page-sub">${DB.customers.length} on file</p>
+    <div class="searchbar">
+      <input class="field" placeholder="Search name, phone, city…" value="${esc(custSearch)}"
+        oninput="custSearch=this.value;render()" autocomplete="off">
+      <button class="btn btn-primary" onclick="openCustModal()">+ Add</button>
+    </div>
+    ${list.length ? `<div class="card">` + list.map(c => {
+      const jobs = DB.jobs.filter(j => j.customerId===c.id);
+      const ltv = jobs.filter(j=>j.status==="paid").reduce((s,j)=>s+(+j.price||0),0);
+      const plan = PLANS.find(p=>p.id===c.plan);
+      return `<div class="row-line">
+        <div class="grow" style="cursor:pointer" onclick="openCustModal('${c.id}')">
+          <div class="t">${esc(c.name)} ${c.plan?`<span class="pill scheduled">${esc(plan?plan.name.replace(/ \(.*/,""):"plan")}</span>`:""}</div>
+          <div class="d">${esc(c.city||"—")} · ${jobs.length} job${jobs.length===1?"":"s"} · ${(c.vehicles||[]).map(v=>esc(v.label)).join(", ")||"no vehicle"}</div>
+        </div>
+        ${c.phone?`<a class="tel mono" style="font-size:12px" href="tel:${esc(c.phone.replace(/[^+\d]/g,""))}">${esc(c.phone)}</a>`:""}
+        <span class="money">${money(ltv)}</span>
+      </div>`; }).join("") + `</div>`
+    : `<div class="empty">No customers${q?" match that search":" yet"}.<br><br>
+        <button class="btn btn-primary btn-sm" onclick="openCustModal()">+ Add your first customer</button></div>`}`;
+}
+
+/* ===== QUOTES ===== */
+function viewQuotes(){
+  const list = DB.jobs.filter(j => ["lead","quoted"].includes(j.status))
+    .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  return `
+    <p class="eyebrow">// 05 — Pipeline</p>
+    <h2 class="display page">Quo<span>tes</span>.</h2>
+    <p class="page-sub">Leads and open quotes — convert them to bookings</p>
+    <div class="searchbar"><div style="flex:1"></div>
+      <button class="btn btn-primary" onclick="openQuoteModal()">+ New quote</button></div>
+    ${list.length ? `<div class="card">` + list.map(j => {
+      const c = custById(j.customerId);
+      const pkg = PKGS().find(p=>p.id===j.packageId);
+      return `<div class="row-line">
+        <div class="grow" style="cursor:pointer" onclick="openJobModal('${j.id}')">
+          <div class="t">${esc(c?c.name:"?")} — ${esc(pkg?pkg.name:"")}</div>
+          <div class="d">${j.vehicleLabel?esc(j.vehicleLabel)+" · ":""}created ${new Date(j.createdAt||Date.now()).toLocaleDateString()}</div>
+        </div>
+        <span class="pill ${j.status}">${STATUS_LABEL[j.status]}</span>
+        <span class="money">${money(j.price)}</span>
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();copyQuote('${j.id}')">Copy text</button>
+        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openJobModal('${j.id}')">Book</button>
+      </div>`; }).join("") + `</div>`
+    : `<div class="empty">No open quotes. <br><br><button class="btn btn-primary btn-sm" onclick="openQuoteModal()">+ Build a quote</button></div>`}`;
+}
+function copyQuote(id){
+  const j = DB.jobs.find(x=>x.id===id); if(!j) return;
+  const c = custById(j.customerId);
+  const pkg = PKGS().find(p=>p.id===j.packageId);
+  const adds = (j.addons||[]).map(a=>ADDS().find(x=>x.id===a)?.name).filter(Boolean);
+  const txt = `${DB.settings.name} — Quote for ${c?c.name:""}\n`+
+    `${pkg?pkg.name:""}${j.vehicleLabel?` · ${j.vehicleLabel}`:""}\n`+
+    (adds.length?`Add-ons: ${adds.join(", ")}\n`:"")+
+    `Total: ${money(j.price)}\n`+
+    `We come to you — all we need is water & power access.`+
+    (DB.settings.phone?`\nBook: ${DB.settings.phone}`:"");
+  navigator.clipboard?.writeText(txt).then(()=>toast("Quote copied — paste into a text"))
+    .catch(()=>{ prompt("Copy quote:", txt); });
+}
+
+/* ===== INVOICES ===== */
+function viewInvoices(){
+  const owed = DB.jobs.filter(j=>j.status==="completed").sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const paid = DB.jobs.filter(j=>j.status==="paid").sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,25);
+  const owedVal = owed.reduce((s,j)=>s+(+j.price||0),0);
+  return `
+    <p class="eyebrow">// 06 — Money</p>
+    <h2 class="display page">Invoi<span>ces</span>.</h2>
+    <p class="page-sub">${money(owedVal)} outstanding</p>
+    <div class="card"><p class="eyebrow">// Owed</p><h3>Awaiting payment</h3>
+      ${owed.length ? owed.map(j => { const c = custById(j.customerId);
+        return `<div class="row-line">
+          <div class="grow" style="cursor:pointer" onclick="openJobModal('${j.id}')">
+            <div class="t">${esc(c?c.name:"?")}</div>
+            <div class="d">${fmtDate(j.date)} · ${esc(PKGS().find(p=>p.id===j.packageId)?.name||"")}</div></div>
+          <span class="money">${money(j.price)}</span>
+          <button class="btn btn-ghost btn-sm" onclick="copyInvoice('${j.id}')">Copy invoice</button>
+          <button class="btn btn-primary btn-sm" onclick="advanceJob('${j.id}')">Mark paid</button>
+        </div>`; }).join("") : `<div class="empty">Nothing outstanding. 🤝</div>`}</div>
+    <div class="card"><p class="eyebrow">// Settled</p><h3>Recently paid</h3>
+      ${paid.length ? paid.map(j=>jobRow(j)).join("") : `<div class="empty">No payments recorded yet.</div>`}</div>`;
+}
+function copyInvoice(id){
+  const j = DB.jobs.find(x=>x.id===id); if(!j) return;
+  const c = custById(j.customerId);
+  const pkg = PKGS().find(p=>p.id===j.packageId);
+  const adds = (j.addons||[]).map(a=>{const x=ADDS().find(y=>y.id===a);return x?`${x.name} ${money(x.price)}`:null}).filter(Boolean);
+  const txt = `${DB.settings.name} — Invoice\n`+
+    `${c?c.name:""} · ${fmtDate(j.date)}\n`+
+    `${pkg?pkg.name:""}${j.vehicleLabel?` · ${j.vehicleLabel}`:""}\n`+
+    (adds.length?adds.join("\n")+"\n":"")+
+    `TOTAL DUE: ${money(j.price)}\nThank you!`;
+  navigator.clipboard?.writeText(txt).then(()=>toast("Invoice copied"))
+    .catch(()=>{ prompt("Copy invoice:", txt); });
+}
+
+/* ===== SERVICES (editable price book) ===== */
+function viewServices(){
+  return `
+    <p class="eyebrow">// 07 — Price Book</p>
+    <h2 class="display page">Servi<span>ces</span>.</h2>
+    <p class="page-sub">Quotes auto-price from these. Edit fearlessly — bookings keep their saved price.</p>
+    <div class="card"><p class="eyebrow">// Packages</p><h3>Packages</h3>
+      ${PKGS().map((p,i)=>`<div class="row-line">
+        <input class="field" style="flex:2" value="${esc(p.name)}" onchange="PKGS()[${i}].name=this.value;save();toast('Saved')">
+        <input class="field mono" style="width:110px" type="number" min="0" value="${p.base}"
+          onchange="PKGS()[${i}].base=+this.value||0;save();toast('Saved')">
+        <button class="btn btn-danger btn-sm" onclick="delPkg(${i})">✕</button>
+      </div>`).join("")}
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="addPkg()">+ Add package</button></div>
+    <div class="card"><p class="eyebrow">// Add-ons</p><h3>Add-ons</h3>
+      ${ADDS().map((a,i)=>`<div class="row-line">
+        <input class="field" style="flex:2" value="${esc(a.name)}" onchange="ADDS()[${i}].name=this.value;save();toast('Saved')">
+        <input class="field mono" style="width:110px" type="number" min="0" value="${a.price}"
+          onchange="ADDS()[${i}].price=+this.value||0;save();toast('Saved')">
+        <button class="btn btn-danger btn-sm" onclick="delAdd(${i})">✕</button>
+      </div>`).join("")}
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="addAdd()">+ Add add-on</button></div>
+    <div class="card"><p class="eyebrow">// Vehicle multipliers</p><h3>Size pricing</h3>
+      ${VEHICLES.map(v=>`<div class="row-line"><div class="grow"><div class="t" style="font-weight:500">${v.name}</div></div>
+        <span class="money">×${v.mult}</span></div>`).join("")}</div>`;
+}
+function addPkg(){ PKGS().push({ id:uid(), name:"New package", base:0, cat:"Custom" }); save(); render(); }
+function delPkg(i){ if(confirm(`Remove "${PKGS()[i].name}" from the price book?`)){ PKGS().splice(i,1); save(); render(); } }
+function addAdd(){ ADDS().push({ id:uid(), name:"New add-on", price:0 }); save(); render(); }
+function delAdd(i){ if(confirm(`Remove "${ADDS()[i].name}"?`)){ ADDS().splice(i,1); save(); render(); } }
+
+/* ===== REPORTS ===== */
+function viewReports(){
+  const paid = DB.jobs.filter(j=>j.status==="paid" && j.date);
+  const topCust = DB.customers.map(c => ({ c,
+      v: DB.jobs.filter(j=>j.customerId===c.id&&j.status==="paid").reduce((s,j)=>s+(+j.price||0),0) }))
+    .filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,8);
+  const mix = {};
+  for(const j of paid){ const p = PKGS().find(x=>x.id===j.packageId); const k = p?p.name:"Other";
+    mix[k] = (mix[k]||0) + (+j.price||0); }
+  const mixRows = Object.entries(mix).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return `
+    <p class="eyebrow">// 08 — Intel</p>
+    <h2 class="display page">Repo<span>rts</span>.</h2>
+    <p class="page-sub">Paid revenue only — quotes don't count until the money lands</p>
+    <div class="card"><p class="eyebrow">// Revenue</p><h3>Last 6 months</h3>
+      <canvas id="revChart" height="180" style="width:100%" aria-label="Monthly paid revenue bar chart"></canvas></div>
+    <div class="card"><p class="eyebrow">// VIPs</p><h3>Top customers</h3>
+      ${topCust.length?`<table class="rep"><tr><th>Customer</th><th style="text-align:right">Lifetime paid</th></tr>
+        ${topCust.map(x=>`<tr><td>${esc(x.c.name)}</td><td style="text-align:right" class="mono">${money(x.v)}</td></tr>`).join("")}</table>`
+      :`<div class="empty">No paid jobs yet.</div>`}</div>
+    <div class="card"><p class="eyebrow">// Mix</p><h3>Revenue by package</h3>
+      ${mixRows.length?`<table class="rep"><tr><th>Package</th><th style="text-align:right">Revenue</th></tr>
+        ${mixRows.map(([k,v])=>`<tr><td>${esc(k)}</td><td style="text-align:right" class="mono">${money(v)}</td></tr>`).join("")}</table>`
+      :`<div class="empty">No paid jobs yet.</div>`}</div>`;
+}
+function drawRevenueChart(){
+  const cv = document.getElementById("revChart"); if(!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = 180;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const g = cv.getContext("2d"); g.scale(dpr,dpr);
+  const months = [...Array(6)].map((_,i)=>{
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-(5-i));
+    return d.toISOString().slice(0,7);
+  });
+  const vals = months.map(m => DB.jobs.filter(j=>j.status==="paid"&&(j.date||"").startsWith(m))
+    .reduce((s,j)=>s+(+j.price||0),0));
+  const max = Math.max(...vals, 100);
+  const padL = 8, padB = 26, padT = 14;
+  const bw = (W-padL*2)/6;
+  g.font = "10px 'JetBrains Mono',monospace";
+  for(let i=0;i<6;i++){
+    const h = (H-padB-padT) * (vals[i]/max);
+    const x = padL + i*bw + bw*0.18, w = bw*0.64;
+    g.fillStyle = "rgba(127,190,255,.16)";
+    g.fillRect(x, padT, w, H-padB-padT);
+    g.fillStyle = "#7FBEFF";
+    g.fillRect(x, H-padB-h, w, h);
+    g.fillStyle = "#8A92A3"; g.textAlign = "center";
+    const lm = new Date(months[i]+"-15T12:00:00").toLocaleDateString("en-US",{month:"short"});
+    g.fillText(lm, x+w/2, H-9);
+    if(vals[i]>0){ g.fillStyle = "#BCE0FF"; g.fillText(money(vals[i]), x+w/2, H-padB-h-5); }
+  }
+}
+
+/* ===== SETTINGS ===== */
+function viewSettings(){
+  const s = DB.settings;
+  return `
+    <p class="eyebrow">// 09 — Config</p>
+    <h2 class="display page">Setti<span>ngs</span>.</h2>
+    <p class="page-sub">Data lives in this browser only — export backups regularly.</p>
+    <div class="card"><h3>Brand</h3>
+      <label class="lab">Business name</label>
+      <input class="field" value="${esc(s.name)}" onchange="DB.settings.name=this.value;save();render();toast('Saved')">
+      <label class="lab">Phone (shown on quotes/invoices)</label>
+      <input class="field" value="${esc(s.phone)}" onchange="DB.settings.phone=this.value;save();toast('Saved')">
+      <label class="lab">Logo (shows in sidebar — drop your Forj Design Co logo here)</label>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        ${s.logo?`<img src="${s.logo}" alt="logo" style="max-height:44px;border-radius:6px">`:""}
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">${s.logo?"Replace":"Upload"} logo
+          <input type="file" accept="image/*" style="display:none" onchange="setLogo(this)"></label>
+        ${s.logo?`<button class="btn btn-danger btn-sm" onclick="DB.settings.logo='';save();render()">Remove</button>`:""}
+      </div></div>
+    <div class="card"><h3>Backup</h3>
+      <p style="color:var(--mut);font-size:13px">Export a JSON file of everything. Import restores it on any device.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="exportJSON()">Export backup</button>
+        <label class="btn btn-ghost" style="cursor:pointer">Import backup
+          <input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label>
+        <button class="btn btn-danger" onclick="wipe()">Erase all data</button>
+      </div></div>`;
+}
+function setLogo(input){
+  const f = input.files[0]; if(!f) return;
+  if(f.size > 400*1024){ alert("Logo too big — keep it under 400KB (localStorage is small)."); return; }
+  const r = new FileReader();
+  r.onload = () => { DB.settings.logo = r.result; save(); render(); toast("Logo set"); };
+  r.readAsDataURL(f);
+}
+
+/* ===== customer modal ===== */
+function openCustModal(id){
+  const c = id ? custById(id) : null;
+  const vehLines = (c?.vehicles?.length ? c.vehicles : [{label:"",type:"sedan"}]);
+  document.getElementById("modalRoot").innerHTML = `
+  <div class="modal-wrap" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <button class="x" onclick="closeModal()">×</button>
+      <p class="eyebrow">// ${c?"Edit":"New"} customer</p>
+      <h3 class="display mt">${c?esc(c.name):"Add customer"}</h3>
+      <form onsubmit="saveCust(event,'${c?c.id:""}')">
+        <div class="form-grid">
+          <div><label class="lab">Name *</label><input class="field" name="name" required value="${esc(c?.name||"")}"></div>
+          <div><label class="lab">Phone</label><input class="field" name="phone" value="${esc(c?.phone||"")}"></div>
+          <div><label class="lab">City</label><input class="field" name="city" value="${esc(c?.city||"")}" placeholder="Martinsburg"></div>
+          <div><label class="lab">Email</label><input class="field" name="email" value="${esc(c?.email||"")}"></div>
+          <div><label class="lab">Maintenance plan</label>
+            <select class="field" name="plan">${PLANS.map(p=>`<option value="${p.id}" ${c?.plan===p.id?"selected":""}>${p.name}</option>`).join("")}</select></div>
+          <div><label class="lab">Address</label><input class="field" name="address" value="${esc(c?.address||"")}"></div>
+        </div>
+        <label class="lab">Vehicles</label>
+        <div id="vehList">${vehLines.map(v=>vehLine(v)).join("")}</div>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addVehLine()">+ vehicle</button>
+        <label class="lab">Notes</label>
+        <textarea class="field" name="notes" placeholder="Gate code, dog hair situation, preferred day…">${esc(c?.notes||"")}</textarea>
+        <div style="display:flex;gap:10px;margin-top:18px">
+          <button class="btn btn-primary" type="submit">${c?"Save changes":"Add customer"}</button>
+          ${c?`<button type="button" class="btn btn-danger" onclick="delCust('${c.id}')">Delete</button>`:""}
+        </div>
+      </form>
+      ${c ? custHistory(c) : ""}
+    </div></div>`;
+}
+function vehLine(v){
+  return `<div style="display:flex;gap:8px;margin-bottom:8px" data-veh>
+    <input class="field" style="flex:2" placeholder="2021 F-150, Black" value="${esc(v.label||"")}" data-veh-label>
+    <select class="field" style="flex:1" data-veh-type>
+      ${VEHICLES.map(t=>`<option value="${t.id}" ${v.type===t.id?"selected":""}>${t.name}</option>`).join("")}
+    </select></div>`;
+}
+function addVehLine(){
+  document.getElementById("vehList").insertAdjacentHTML("beforeend", vehLine({label:"",type:"sedan"}));
+}
+function saveCust(ev, id){
+  ev.preventDefault();
+  const f = ev.target;
+  const vehicles = [...f.querySelectorAll("[data-veh]")].map(row => ({
+    label: row.querySelector("[data-veh-label]").value.trim(),
+    type:  row.querySelector("[data-veh-type]").value,
+  })).filter(v => v.label);
+  const data = { name:f.name.value.trim(), phone:f.phone.value.trim(), city:f.city.value.trim(),
+    email:f.email.value.trim(), address:f.address.value.trim(), plan:f.plan.value,
+    notes:f.notes.value.trim(), vehicles };
+  if(id){ Object.assign(custById(id), data); toast("Customer updated"); }
+  else{ DB.customers.push({ id:uid(), createdAt:todayISO(), ...data }); toast("Customer added"); }
+  save(); closeModal(); render();
+}
+function delCust(id){
+  const jobs = DB.jobs.filter(j=>j.customerId===id).length;
+  if(!confirm(`Delete this customer${jobs?` and their ${jobs} job(s)`:""}? This cannot be undone.`)) return;
+  DB.customers = DB.customers.filter(c=>c.id!==id);
+  DB.jobs = DB.jobs.filter(j=>j.customerId!==id);
+  save(); closeModal(); render(); toast("Deleted");
+}
+function custHistory(c){
+  const jobs = DB.jobs.filter(j=>j.customerId===c.id).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const ltv = jobs.filter(j=>j.status==="paid").reduce((s,j)=>s+(+j.price||0),0);
+  return `<div style="margin-top:24px;border-top:1px solid var(--line);padding-top:15px">
+    <p class="eyebrow">// History · lifetime ${money(ltv)}</p>
+    ${jobs.length ? jobs.map(j=>jobRow(j)).join("") : `<p style="color:var(--mut);font-size:13px">No jobs yet.</p>`}
+    <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="openJobModal(null,'${c.id}')">+ Book job</button></div>`;
+}
+
+/* ===== job / quote modal ===== */
+let draft = null;
+function openJobModal(jobId, presetCustId, presetDate){
+  const j = jobId ? DB.jobs.find(x=>x.id===jobId) : null;
+  draft = j ? JSON.parse(JSON.stringify(j)) : {
+    id:null, customerId:presetCustId||"", packageId:(PKGS()[4]||PKGS()[0]||{}).id, vehicleType:"sedan",
+    vehicleLabel:"", addons:[], date:presetDate||todayISO(), time:"", status:"scheduled",
+    price:0, priceTouched:false, notes:"",
+  };
+  if(!j) draft.price = calcQuote(draft.packageId, draft.vehicleType, draft.addons);
+  renderJobModal(false);
+}
+function openQuoteModal(){
+  draft = { id:null, customerId:"", packageId:(PKGS()[4]||PKGS()[0]||{}).id, vehicleType:"sedan",
+    vehicleLabel:"", addons:[], date:"", time:"", status:"quoted", price:0, priceTouched:false, notes:"" };
+  draft.price = calcQuote(draft.packageId, draft.vehicleType, draft.addons);
+  renderJobModal(true);
+}
+function renderJobModal(quoteMode){
+  const d = draft;
+  const custOpts = DB.customers.slice().sort((a,b)=>a.name.localeCompare(b.name))
+    .map(c=>`<option value="${c.id}" ${d.customerId===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const cust = custById(d.customerId);
+  const vehOpts = (cust?.vehicles||[]);
+  document.getElementById("modalRoot").innerHTML = `
+  <div class="modal-wrap" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <button class="x" onclick="closeModal()">×</button>
+      <p class="eyebrow">// ${d.id?"Edit":(quoteMode?"New quote":"New booking")}</p>
+      <h3 class="display mt">${d.id?"Edit":(quoteMode?"Build a quote":"Book a job")}</h3>
+
+      <label class="lab">Customer *</label>
+      <div style="display:flex;gap:8px">
+        <select class="field" onchange="draft.customerId=this.value;draft.vehicleLabel='';renderJobModal(${quoteMode})">
+          <option value="">— pick customer —</option>${custOpts}</select>
+        <button type="button" class="btn btn-ghost" onclick="closeModal();openCustModal()">+ New</button>
+      </div>
+
+      ${vehOpts.length?`<label class="lab">Vehicle</label>
+      <div class="chips">${vehOpts.map(v=>`
+        <span class="chip-opt ${d.vehicleLabel===v.label?'on':''}"
+          onclick="draft.vehicleLabel=this.textContent;draft.vehicleType='${v.type}';syncPrice();renderJobModal(${quoteMode})">${esc(v.label)}</span>`).join("")}
+      </div>`:""}
+
+      <label class="lab">Vehicle size (sets price)</label>
+      <div class="chips">${VEHICLES.map(v=>`
+        <span class="chip-opt ${d.vehicleType===v.id?'on':''}"
+          onclick="draft.vehicleType='${v.id}';syncPrice();renderJobModal(${quoteMode})">${v.name} ×${v.mult}</span>`).join("")}
+      </div>
+
+      <label class="lab">Package</label>
+      <select class="field" onchange="draft.packageId=this.value;syncPrice();renderJobModal(${quoteMode})">
+        ${PKGS().map(p=>`<option value="${p.id}" ${d.packageId===p.id?"selected":""}>${esc(p.name)}${p.base?` — ${money(p.base)}`:""}</option>`).join("")}
+      </select>
+
+      <label class="lab">Add-ons</label>
+      <div class="chips">${ADDS().map(a=>`
+        <span class="chip-opt ${d.addons.includes(a.id)?'on':''}"
+          onclick="toggleAddon('${a.id}',${quoteMode})">${esc(a.name)} +${money(a.price)}</span>`).join("")}
+      </div>
+
+      <div class="form-grid">
+        <div><label class="lab">Date</label>
+          <input class="field" type="date" value="${d.date||""}" onchange="draft.date=this.value"></div>
+        <div><label class="lab">Time</label>
+          <input class="field" type="time" value="${d.time||""}" onchange="draft.time=this.value"></div>
+      </div>
+      <label class="lab">Status</label>
+      <select class="field" onchange="draft.status=this.value">
+        ${STATUSES.map(s=>`<option value="${s}" ${d.status===s?"selected":""}>${STATUS_LABEL[s]}</option>`).join("")}
+      </select>
+
+      <label class="lab">Notes</label>
+      <textarea class="field" onchange="draft.notes=this.value" placeholder="Meet at office lot, needs ozone quote…">${esc(d.notes)}</textarea>
+
+      <div class="quote-total">
+        <div><span class="eyebrow">Total</span><br>
+          <input class="field mono" style="width:130px;margin-top:6px;font-size:16px" type="number" min="0" step="1"
+            value="${d.price}" onchange="draft.price=+this.value||0;draft.priceTouched=true"></div>
+        <div class="amt">${money(d.price)}</div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveJob()">${d.id?"Save changes":(quoteMode?"Save quote":"Create booking")}</button>
+        ${d.id?`<button class="btn btn-ghost" onclick="copyQuote('${d.id}')">Copy quote text</button>
+                <button class="btn btn-danger" onclick="delJob('${d.id}')">Delete</button>`:""}
+      </div>
+    </div></div>`;
+}
+function toggleAddon(id, qm){
+  const i = draft.addons.indexOf(id);
+  i>=0 ? draft.addons.splice(i,1) : draft.addons.push(id);
+  syncPrice(); renderJobModal(qm);
+}
+function syncPrice(){
+  if(!draft.priceTouched) draft.price = calcQuote(draft.packageId, draft.vehicleType, draft.addons);
+}
+function saveJob(){
+  const d = draft;
+  if(!d.customerId){ toast("Pick a customer first"); return; }
+  if(d.id){ Object.assign(DB.jobs.find(j=>j.id===d.id), d); toast("Saved"); }
+  else{ d.id = uid(); d.createdAt = Date.now(); DB.jobs.push(d); toast(d.status==="quoted"?"Quote saved":"Booked"); }
+  save(); closeModal(); render();
+}
+function delJob(id){
+  if(!confirm("Delete this job? This cannot be undone.")) return;
+  DB.jobs = DB.jobs.filter(j=>j.id!==id);
+  save(); closeModal(); render(); toast("Deleted");
+}
+function advanceJob(id){
+  const j = DB.jobs.find(x=>x.id===id); if(!j) return;
+  const nxt = NEXT_STATUS[j.status]; if(!nxt) return;
+  j.status = nxt; save(); render(); toast(`→ ${STATUS_LABEL[nxt]}`);
+}
+
+/* ===== follow-ups row (dashboard) ===== */
+function followRow(f){
+  const c = f.cust;
+  return `<div class="row-line">
+    <div class="grow"><div class="t">${esc(c.name)}</div>
+      <div class="d ${f.days>14?'overdue':'due'}">${esc(f.why)}</div></div>
+    ${c.phone?`<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone.replace(/[^+\d]/g,""))}">Call</a>`:""}
+    ${c.phone?`<a class="btn btn-ghost btn-sm" href="sms:${esc(c.phone.replace(/[^+\d]/g,""))}">Text</a>`:""}
+    <button class="btn btn-primary btn-sm" onclick="openJobModal(null,'${c.id}')">Book</button>
+    ${f.type==='redetail'?`<button class="btn btn-ghost btn-sm" onclick="snooze('${c.id}')">Snooze</button>`:""}
+  </div>`;
+}
+function snooze(cid){
+  const c = custById(cid); if(!c) return;
+  c.snoozedUntil = addDaysISO(todayISO(), 30);
+  save(); render(); toast("Snoozed 30 days");
+}
+
+/* ===== backup ===== */
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `slums-crm-backup-${todayISO()}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Backup downloaded");
+}
+function importJSON(input){
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!d.customers || !d.jobs) throw new Error("bad");
+      if(!confirm(`Replace current data with backup? (${d.customers.length} customers, ${d.jobs.length} jobs)`)) return;
+      if(!d.pricebook) d.pricebook = { packages:JSON.parse(JSON.stringify(DEFAULT_PACKAGES)), addons:JSON.parse(JSON.stringify(DEFAULT_ADDONS)) };
+      DB = d; save(); render(); toast("Backup restored");
+    }catch(e){ alert("That file isn't a valid CRM backup."); }
+  };
+  r.readAsText(file);
+}
+function wipe(){
+  if(!confirm("Erase ALL data from this browser? Export a backup first!")) return;
+  if(!confirm("Last chance — this cannot be undone. Erase everything?")) return;
+  localStorage.removeItem(KEY);
+  DB = load(); save(); render(); toast("Wiped");
+}
+
+function closeModal(){ document.getElementById("modalRoot").innerHTML=""; draft=null; }
+document.addEventListener("keydown", e => { if(e.key==="Escape") closeModal(); });
+window.addEventListener("resize", () => { if(page==="reports") drawRevenueChart(); });
+
+render();
+</script>
+</body>
+</html>
